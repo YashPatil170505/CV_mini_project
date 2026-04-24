@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NPR System — Number Plate Recognition Dashboard</title>
+  <meta name="description" content="AI-powered Number Plate Recognition system using CNN + Transformer architecture with real-time parking analytics." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════ HEADER -->
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon">🚗</div>
+      <div>
+        <h1 class="logo-title">NPR System</h1>
+        <p class="logo-sub">CNN + Transformer · Number Plate Recognition</p>
+      </div>
+    </div>
+    <div class="header-status">
+      <span class="status-dot"></span>
+      <span id="system-status">System Online</span>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════════════════════════ MAIN -->
+<main class="main">
+
+  <!-- ─── PIPELINE DIAGRAM ──────────────────────────────────── -->
+  <section class="pipeline-section">
+    <h2 class="section-title">How It Works — End-to-End Pipeline</h2>
+    <div class="pipeline">
+      <div class="pipe-step">
+        <div class="pipe-icon">📷</div>
+        <div class="pipe-label">Input Image</div>
+        <div class="pipe-sub">Vehicle photo</div>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">
+        <div class="pipe-icon">🔬</div>
+        <div class="pipe-label">CV Preprocessing</div>
+        <div class="pipe-sub">Canny + Harris</div>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">
+        <div class="pipe-icon">🧠</div>
+        <div class="pipe-label">CNN Backbone</div>
+        <div class="pipe-sub">EfficientNet-style</div>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">
+        <div class="pipe-icon">⚡</div>
+        <div class="pipe-label">Transformer OCR</div>
+        <div class="pipe-sub">Seq-to-Seq decode</div>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">
+        <div class="pipe-icon">🅿️</div>
+        <div class="pipe-label">Parking Analytics</div>
+        <div class="pipe-sub">Zone management</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── STATS ROW ─────────────────────────────────────────── -->
+  <section class="stats-row" id="stats-row">
+    <div class="stat-card">
+      <div class="stat-icon">🚘</div>
+      <div class="stat-val" id="stat-active">0</div>
+      <div class="stat-name">Active Vehicles</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">✅</div>
+      <div class="stat-val" id="stat-entries">0</div>
+      <div class="stat-name">Total Entries</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">📊</div>
+      <div class="stat-val" id="stat-occupancy">0%</div>
+      <div class="stat-name">Occupancy</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🅿️</div>
+      <div class="stat-val" id="stat-available">165</div>
+      <div class="stat-name">Available Spots</div>
+    </div>
+  </section>
+
+  <!-- ─── TWO COLUMN LAYOUT ─────────────────────────────────── -->
+  <div class="two-col">
+
+    <!-- LEFT: Upload + Result -->
+    <div class="col-left">
+
+      <!-- Upload Card -->
+      <div class="card">
+        <h2 class="card-title">🔍 Recognize Number Plate</h2>
+        <p class="card-desc">Upload a vehicle image to detect and recognize the number plate.</p>
+
+        <!-- Drop zone -->
+        <div class="dropzone" id="dropzone">
+          <input type="file" id="file-input" accept="image/*" hidden />
+          <div class="drop-content" id="drop-content">
+            <div class="drop-icon">📂</div>
+            <p>Drag & drop an image here, or <span class="link">click to browse</span></p>
+            <p class="drop-sub">PNG, JPG, JPEG, WEBP — max 16 MB</p>
+          </div>
+          <img id="preview-img" class="preview-img hidden" alt="Preview" />
+        </div>
+
+        <!-- Zone selector -->
+        <div class="form-row">
+          <label for="zone-select" class="form-label">Parking Zone</label>
+          <select id="zone-select" class="form-select">
+            <option value="Zone-A">Zone-A (Ground, General)</option>
+            <option value="Zone-B">Zone-B (Ground, Reserved)</option>
+            <option value="Zone-C">Zone-C (1st Floor, General)</option>
+            <option value="Zone-D">Zone-D (1st Floor, VIP)</option>
+            <option value="Zone-E">Zone-E (Basement, General)</option>
+          </select>
+        </div>
+
+        <button id="recognize-btn" class="btn btn-primary" disabled>
+          <span class="btn-icon">⚡</span> Recognize Plate
+        </button>
+      </div>
+
+      <!-- Result Card -->
+      <div class="card result-card hidden" id="result-card">
+        <h2 class="card-title">✅ Recognition Result</h2>
+
+        <div class="plate-display" id="plate-display">
+          <div class="plate-text" id="plate-text">——</div>
+          <div class="plate-sub">Indian Number Plate</div>
+        </div>
+
+        <div class="result-grid">
+          <div class="result-item">
+            <span class="result-label">Confidence</span>
+            <span class="result-val" id="res-confidence">—</span>
+          </div>
+          <div class="result-item">
+            <span class="result-label">CV Method</span>
+            <span class="result-val" id="res-method">—</span>
+          </div>
+          <div class="result-item">
+            <span class="result-label">Corners Found</span>
+            <span class="result-val" id="res-corners">—</span>
+          </div>
+          <div class="result-item">
+            <span class="result-label">Perspective Fix</span>
+            <span class="result-val" id="res-perspective">—</span>
+          </div>
+          <div class="result-item">
+            <span class="result-label">Duplicate</span>
+            <span class="result-val" id="res-duplicate">—</span>
+          </div>
+          <div class="result-item">
+            <span class="result-label">Zone</span>
+            <span class="result-val" id="res-zone">—</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Demo Simulator Card -->
+      <div class="card">
+        <h2 class="card-title">🎮 Demo Simulator</h2>
+        <p class="card-desc">Simulate vehicle entries/exits without uploading images.</p>
+        <div class="sim-row">
+          <input id="sim-plate" class="form-input" type="text" placeholder="e.g. MH12AB1234" maxlength="12" />
+          <select id="sim-zone" class="form-select-sm">
+            <option>Zone-A</option><option>Zone-B</option><option>Zone-C</option>
+            <option>Zone-D</option><option>Zone-E</option>
+          </select>
+        </div>
+        <div class="sim-btns">
+          <button class="btn btn-entry" onclick="simulate('entry')">▶ Entry</button>
+          <button class="btn btn-exit"  onclick="simulate('exit')">◼ Exit</button>
+        </div>
+        <div id="sim-result" class="sim-result"></div>
+      </div>
+
+    </div><!-- /col-left -->
+
+    <!-- RIGHT: Charts + Events -->
+    <div class="col-right">
+
+      <!-- Occupancy Chart -->
+      <div class="card">
+        <h2 class="card-title">🅿️ Parking Zone Occupancy</h2>
+        <canvas id="occupancy-chart" height="220"></canvas>
+      </div>
+
+      <!-- Zone Status -->
+      <div class="card">
+        <h2 class="card-title">📊 Zone Status</h2>
+        <div id="zone-status-list"></div>
+      </div>
+
+      <!-- Recent Events -->
+      <div class="card">
+        <h2 class="card-title">📋 Recent Events</h2>
+        <div class="events-list" id="events-list">
+          <div class="event-empty">No events yet. Recognize a plate or use the simulator.</div>
+        </div>
+      </div>
+
+    </div><!-- /col-right -->
+
+  </div><!-- /two-col -->
+
+  <!-- ─── ACTIVE VEHICLES TABLE ─────────────────────────────── -->
+  <section class="card">
+    <h2 class="card-title">🚘 Currently Parked Vehicles</h2>
+    <div class="table-wrap">
+      <table id="vehicles-table" class="data-table">
+        <thead>
+          <tr>
+            <th>Plate Number</th>
+            <th>Zone</th>
+            <th>Entry Time</th>
+            <th>Duration (min)</th>
+          </tr>
+        </thead>
+        <tbody id="vehicles-body">
+          <tr><td colspan="4" class="empty-row">No vehicles currently parked.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<!-- ═══════════════════════════════════════════════════════════════ FOOTER -->
+<footer class="footer">
+  <p>CV + CNN + Transformer Number Plate Recognition System &nbsp;|&nbsp; Built with PyTorch + Flask + OpenCV</p>
+</footer>
+
+<!-- Loading overlay -->
+<div class="loading-overlay hidden" id="loading-overlay">
+  <div class="spinner"></div>
+  <p class="loading-text">Running pipeline...</p>
+</div>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

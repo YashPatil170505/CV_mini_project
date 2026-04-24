@@ -1,0 +1,21 @@
+version: '3.8'
+
+services:
+  npr-app:
+    build:
+      context: ..
+      dockerfile: deployment/Dockerfile
+    container_name: npr-system
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_ENV=production
+    volumes:
+      - ../data:/app/data          # Mount dataset directory
+      - ../checkpoints:/app/checkpoints  # Mount model checkpoints
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
