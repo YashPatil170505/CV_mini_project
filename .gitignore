@@ -17,24 +17,51 @@ ENV/
 env.bak/
 venv.bak/
 
-# ─── PyTorch / Model Checkpoints ──────────────────────────────────────────────
+# ─── PyTorch / Model Weights (HEAVY FILES - DO NOT PUSH) ──────────────────────
 checkpoints/
 *.pth
 *.pt
 *.ckpt
 *.bin
 *.safetensors
+*.pkl
+*.h5
+*.hdf5
+*.onnx
+*.tflite
 
-# ─── EasyOCR / Model Cache ────────────────────────────────────────────────────
+# ─── EasyOCR / Hugging Face / Model Cache ─────────────────────────────────────
 .EasyOCR/
 model_cache/
 ~/.EasyOCR/
+.cache/
 
-# ─── Uploads / Temp Images ────────────────────────────────────────────────────
+# ─── Dataset / Training Data (HEAVY FILES - DO NOT PUSH) ─────────────────────
+data/archive*/
+data/archive (1)/
+data/Indian_Number_Plates/
+data/number_plate_images_ocr/
+data/number_plate_annos_ocr/
+data/Annotations/
+data/images/
+data/raw/
+data/processed/
+*.zip
+*.tar
+*.tar.gz
+*.tar.bz2
+*.7z
+*.rar
+
+# ─── Large Image / Video Files ────────────────────────────────────────────────
 uploads/
 tmp/
 temp/
 *.tmp
+*.mp4
+*.avi
+*.mov
+*.mkv
 
 # ─── Logs ─────────────────────────────────────────────────────────────────────
 *.log
@@ -64,12 +91,6 @@ htmlcov/
 .pytest_cache/
 coverage.xml
 
-# ─── Data / Datasets ──────────────────────────────────────────────────────────
-data/raw/
-data/processed/
-*.csv
-*.json.bak
-
-# ─── Node (if any frontend tooling) ──────────────────────────────────────────
+# ─── Node ─────────────────────────────────────────────────────────────────────
 node_modules/
 npm-debug.log*
